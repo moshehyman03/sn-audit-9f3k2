@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>SkillNosh — Action Dashboard / לוח פעולות</title>
+<style>
+  :root{
+    --bg:#0f1221; --card:#1a1f36; --card2:#222842; --ink:#eef1fb; --muted:#9aa3c7;
+    --line:#2c3358; --accent:#6c8cff; --accent2:#9d7bff;
+    --crit:#ff5d6c; --high:#ff9f43; --med:#ffd54a; --low:#5ad1a0; --good:#37d39b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,Arial,"Noto Sans Hebrew",sans-serif;
+    background:linear-gradient(160deg,#0c0f1d,#13172b 60%,#0c0f1d);color:var(--ink);line-height:1.55}
+  body[dir="rtl"]{font-family:"Segoe UI","Noto Sans Hebrew",system-ui,Arial,sans-serif}
+  header{padding:30px 24px 18px;text-align:center;border-bottom:1px solid var(--line);
+    background:radial-gradient(900px 300px at 50% -40%,rgba(108,140,255,.18),transparent)}
+  header h1{margin:0;font-size:27px;letter-spacing:.3px}
+  header p{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+  /* language switch */
+  .langbar{display:flex;justify-content:center;margin-top:16px}
+  .lang-switch{display:inline-flex;background:var(--card2);border:1px solid var(--line);
+    border-radius:999px;padding:4px;gap:4px}
+  .lang-switch button{border:0;background:transparent;color:var(--muted);cursor:pointer;
+    font-size:14px;font-weight:600;padding:7px 18px;border-radius:999px;transition:.15s}
+  .lang-switch button.active{background:var(--accent);color:#0c0f1d}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:24px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:10px 0 26px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+  .stat .n{font-size:30px;font-weight:700}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+  .n.crit{color:var(--crit)} .n.high{color:var(--high)} .n.med{color:var(--med)} .n.good{color:var(--good)}
+
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+  .controls .grp{display:flex;gap:6px;flex-wrap:wrap}
+  button.f{background:var(--card2);border:1px solid var(--line);color:var(--ink);
+    padding:7px 13px;border-radius:999px;cursor:pointer;font-size:13px;transition:.15s}
+  button.f:hover{border-color:var(--accent)}
+  button.f.active{background:var(--accent);border-color:var(--accent);color:#0c0f1d;font-weight:600}
+
+  section.block{margin:30px 0 10px}
+  .block-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+  .block-head h2{margin:0;font-size:21px}
+  .block-head .sub{color:var(--muted);font-size:13px}
+  .bar{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));margin:8px 0 18px}
+
+  .cards{display:grid;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    display:grid;grid-template-columns:46px 1fr auto;gap:14px;align-items:start}
+  .card .num{font-size:13px;font-weight:700;color:var(--muted);background:var(--card2);
+    border-radius:10px;width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+  .card h3{margin:0 0 8px;font-size:16px}
+  .card .body{font-size:13.5px;color:#c7cdf0}
+  .card .body b{color:#fff}
+  .card .rec{margin-top:8px;color:#dfe7ff;font-weight:600}
+
+  .tags{display:flex;flex-direction:column;gap:6px;align-items:flex-end;min-width:120px}
+  .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .b-crit{background:rgba(255,93,108,.16);color:var(--crit);border:1px solid rgba(255,93,108,.4)}
+  .b-high{background:rgba(255,159,67,.15);color:var(--high);border:1px solid rgba(255,159,67,.4)}
+  .b-med{background:rgba(255,213,74,.13);color:var(--med);border:1px solid rgba(255,213,74,.4)}
+  .b-low{background:rgba(90,209,160,.13);color:var(--low);border:1px solid rgba(90,209,160,.4)}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .chip{font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--line);
+    padding:3px 8px;border-radius:8px}
+
+  .top3{background:linear-gradient(135deg,rgba(108,140,255,.12),rgba(157,123,255,.10));
+    border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:6px 0 22px}
+  .top3 h3{margin:0 0 8px;font-size:15px;color:#fff}
+  .top3 ol{margin:6px 0;padding-inline-start:20px}
+  .top3 li{margin:4px 0;font-size:13.5px}
+
+  .good-box{background:rgba(55,211,155,.08);border:1px solid rgba(55,211,155,.3);border-radius:14px;padding:14px 18px;margin-top:18px}
+  .good-box h3{margin:0 0 8px;color:var(--good);font-size:15px}
+  .good-box span{display:inline-block;font-size:12.5px;color:#bfe9d6;background:rgba(55,211,155,.1);
+    border:1px solid rgba(55,211,155,.25);padding:3px 9px;border-radius:8px;margin:3px 4px 3px 0}
+  .good-box .summary{margin-top:8px;color:#bfe9d6;font-size:13px}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:24px;border-top:1px solid var(--line);margin-top:30px}
+  .hidden{display:none!important}
+  /* RTL alignment for tag column */
+  body[dir="rtl"] .tags{align-items:flex-start}
+  body[dir="rtl"] .meta{justify-content:flex-start}
+  @media(max-width:620px){.card{grid-template-columns:1fr}.tags{align-items:flex-start}.meta{justify-content:flex-start}}
+</style>
+</head>
+<body dir="ltr">
+<header>
+  <h1 id="h-title"></h1>
+  <p id="h-sub"></p>
+  <div class="langbar">
+    <div class="lang-switch">
+      <button id="lang-en" class="active" onclick="setLang('en')">English</button>
+      <button id="lang-he" onclick="setLang('he')">עברית</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="stats">
+    <div class="stat"><div class="n crit" id="s-crit">0</div><div class="l" data-ui="st_crit"></div></div>
+    <div class="stat"><div class="n high" id="s-high">0</div><div class="l" data-ui="st_high"></div></div>
+    <div class="stat"><div class="n med" id="s-med">0</div><div class="l" data-ui="st_med"></div></div>
+    <div class="stat"><div class="n" id="s-total">0</div><div class="l" data-ui="st_total"></div></div>
+    <div class="stat"><div class="n good" id="s-good">7</div><div class="l" data-ui="st_good"></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="grp">
+      <button class="f active" data-f="all" data-ui="f_all"></button>
+      <button class="f" data-f="tech" data-ui="f_tech"></button>
+      <button class="f" data-f="sales" data-ui="f_sales"></button>
+    </div>
+    <div class="grp">
+      <button class="f" data-p="crit" data-ui="f_crit"></button>
+      <button class="f" data-p="high" data-ui="f_high"></button>
+      <button class="f" data-p="med" data-ui="f_med"></button>
+    </div>
+  </div>
+
+  <!-- TECHNICAL & SEO -->
+  <section class="block" data-cat="tech">
+    <div class="block-head">
+      <h2 data-ui="b1_title"></h2>
+      <span class="sub" data-ui="b1_sub"></span>
+    </div>
+    <div class="bar"></div>
+    <div class="top3">
+      <h3 data-ui="t1_title"></h3>
+      <ol id="top3-tech"></ol>
+    </div>
+    <div class="cards" id="tech-cards"></div>
+    <div class="good-box">
+      <h3 data-ui="good_title"></h3>
+      <div id="good-chips"></div>
+      <div class="summary" data-ui="good_sum"></div>
+    </div>
+  </section>
+
+  <!-- SALES GROWTH -->
+  <section class="block" data-cat="sales">
+    <div class="block-head">
+      <h2 data-ui="b2_title"></h2>
+      <span class="sub" data-ui="b2_sub"></span>
+    </div>
+    <div class="bar"></div>
+    <div class="top3">
+      <h3 data-ui="t2_title"></h3>
+      <ol id="top3-sales"></ol>
+    </div>
+    <div class="cards" id="sales-cards"></div>
+  </section>
+
+</div>
+
+<footer><span data-ui="footer"></span></footer>
+
+<script>
+/* ---------- UI strings ---------- */
+const UI = {
+  en:{
+    h_title:"SkillNosh — Action Dashboard",
+    h_sub:"Technical health & sales-growth plan · 2026-05-29",
+    st_crit:"Critical", st_high:"High", st_med:"Medium", st_total:"Total actions", st_good:"Working well",
+    f_all:"All", f_tech:"Technical & SEO", f_sales:"Sales",
+    f_crit:"Critical", f_high:"High", f_med:"Medium",
+    b1_title:"① Technical & SEO Health", b1_sub:"— site stability & search",
+    b2_title:"② Sales-Growth Plan", b2_sub:"— how to increase sales",
+    t1_title:"Fix first",
+    t2_title:"Do these 3 this month",
+    good_title:"✓ Already working well",
+    good_sum:"Healthy foundation: HTTPS, blocked enumeration, valid product schema, image alt text, full sitemap.",
+    footer:"Generated 2026-05-29 · Audit of skillnosh.com (WordPress · WooCommerce · LearnDash · FunnelKit · Yoast · WP Rocket · Cloudflare)",
+    lbl:{crit:"CRITICAL",high:"HIGH",med:"MEDIUM",low:"LOW"},
+    top3_tech:[
+      "Fix the staging-domain leak & broken homepage images.",
+      "Cut page weight (78 CSS + 87 JS files) via WP Rocket + fewer plugins.",
+      "Add an H1 to the homepage and fix the viewport (accessibility)."
+    ],
+    top3_sales:[
+      "Turn on & collect reviews (auto-email after purchase) + show stars in shop.",
+      "Add a guarantee badge + a testimonial + a preview to every product page.",
+      "Add an order bump at checkout via FunnelKit."
+    ],
+    good_chips:["HTTPS + Cloudflare","User enumeration blocked (401)","xmlrpc blocked","Good meta description","Product + Offer schema","Image alt text","Full Yoast sitemap"]
+  },
+  he:{
+    h_title:"SkillNosh — לוח פעולות",
+    h_sub:"בריאות טכנית ותוכנית להגדלת מכירות · 29.5.2026",
+    st_crit:"קריטי", st_high:"גבוה", st_med:"בינוני", st_total:'סה"כ פעולות', st_good:"תקין",
+    f_all:"הכל", f_tech:"טכני ו-SEO", f_sales:"מכירות",
+    f_crit:"קריטי", f_high:"גבוה", f_med:"בינוני",
+    b1_title:"① בריאות טכנית ו-SEO", b1_sub:"— יציבות האתר וחיפוש",
+    b2_title:"② תוכנית להגדלת מכירות", b2_sub:"— איך להעלות מכירות",
+    t1_title:"לתקן קודם",
+    t2_title:"3 הצעדים לחודש הזה",
+    good_title:"✓ מה שכבר עובד טוב",
+    good_sum:"תשתית בריאה: HTTPS, חסימת enumeration, schema תקין במוצרים, alt לתמונות, sitemap מלא.",
+    footer:"נוצר ב-29.5.2026 · בדיקת skillnosh.com (WordPress · WooCommerce · LearnDash · FunnelKit · Yoast · WP Rocket · Cloudflare)",
+    lbl:{crit:"קריטי",high:"גבוה",med:"בינוני",low:"נמוך"},
+    top3_tech:[
+      "לתקן את דליפת דומיין ה-staging ואת התמונות השבורות בדף הבית.",
+      "להקטין את משקל הדף (78 CSS + 87 JS) דרך WP Rocket וצמצום פלאגינים.",
+      "להוסיף H1 לדף הבית ולתקן את ה-viewport (נגישות)."
+    ],
+    top3_sales:[
+      "להפעיל ולאסוף ביקורות (מייל אוטומטי אחרי רכישה) ולהציג כוכבים בחנות.",
+      "להוסיף באדג' אחריות + המלצה + preview לכל דף מוצר.",
+      "להוסיף Order Bump ב-checkout דרך FunnelKit."
+    ],
+    good_chips:["HTTPS + Cloudflare","חסימת enumeration (401)","xmlrpc חסום","meta description טובה","schema של Product + Offer","alt לתמונות","sitemap מלא של Yoast"]
+  }
+};
+
+/* ---------- chip value translations (effort / impact) ---------- */
+const TR = {
+  "15 min":"15 דק׳","10 min":"10 דק׳","5 min":"5 דק׳","30 min":"30 דק׳","1 hr":"שעה",
+  "2 hrs":"שעתיים","2-3 hrs":"2-3 שעות","1-2 hrs":"1-2 שעות","Half day":"חצי יום",
+  "Per course":"לכל קורס","Ongoing":"מתמשך","Strategic":"אסטרטגי","Tied to reviews":"תלוי בביקורות",
+  "High":"גבוה","Very High":"גבוה מאוד","Medium":"בינוני","Low":"נמוך",
+  "High (AOV)":"גבוה (AOV)","High (long-term)":"גבוה (טווח ארוך)"
+};
+function tr(v,lang){ return lang==='he' ? (TR[v]||v) : v; }
+
+/* ---------- items ---------- */
+const items = [
+  // TECHNICAL & SEO
+  {cat:'tech',p:'crit',
+   t:{en:'Staging-domain leak / broken images',he:'דליפת דומיין staging / תמונות שבורות'},
+   d:{en:'4 references point to the old <b>skillnosh20969.e.wpstage.net</b> server (returns 404), so at least one homepage image and the JSON-LD primary image are broken.',
+      he:'4 הפניות מצביעות לשרת ה-staging הישן <b>skillnosh20969.e.wpstage.net</b> שמחזיר 404 — כך שתמונה בדף הבית והתמונה הראשית ב-structured data שבורות.'},
+   r:{en:'Run a DB Search-Replace from the staging host to skillnosh.com (e.g. "Better Search Replace").',
+      he:'להריץ Search-Replace בבסיס הנתונים מהשרת הישן ל-skillnosh.com (למשל "Better Search Replace").'},
+   effort:'15 min',impact:'High'},
+
+  {cat:'tech',p:'high',
+   t:{en:'Page is too heavy (performance)',he:'הדף כבד מדי (ביצועים)'},
+   d:{en:'Live browser test: homepage makes <b>214 requests (89 JS + 75 CSS)</b> and loads <b>89 images + 6–17 carousels</b>. Cold load <b>~8.9s</b> (~1.07MB), cached ~2.8s. Slow on mobile and hurts Core Web Vitals (a ranking factor).',
+      he:'נמדד חי בדפדפן: דף הבית מבצע <b>214 בקשות (89 JS + 75 CSS)</b> וטוען <b>89 תמונות ו-6–17 קרוסלות</b>. טעינה קרה <b>~8.9 ש׳</b> (~1.07MB), ממטמון ~2.8 ש׳. איטי בנייד ופוגע ב-Core Web Vitals.'},
+   r:{en:'Use WP Rocket minify/combine + defer JS + lazy-load; trim plugins per page (Perfmatters / Asset CleanUp).',
+      he:'להפעיל minify/combine ו-defer ב-WP Rocket, lazy-load, ולצמצם פלאגינים לפי דף (Perfmatters / Asset CleanUp).'},
+   effort:'Half day',impact:'High'},
+
+  {cat:'tech',p:'high',
+   t:{en:'Test/draft pages are publicly indexed',he:'דפי טסט/טיוטה מתפרסמים לגוגל'},
+   d:{en:'The sitemap exposes <b>test, test-2…test-6, homepage-draft-miriam, all-courses-old, testimonials-2, json-test</b> and more. Wastes crawl budget and looks unprofessional.',
+      he:'הסייטמאפ חושף דפי <b>test, test-2…test-6, homepage-draft-miriam, all-courses-old, testimonials-2, json-test</b> ועוד — מבזבז crawl budget ונראה לא מקצועי.'},
+   r:{en:'Set them to noindex / delete / move to drafts and clean the sitemap.',
+      he:'להעביר ל-noindex או למחוק / להפוך לטיוטות ולנקות את הסייטמאפ.'},
+   effort:'1 hr',impact:'Medium'},
+
+  {cat:'tech',p:'med',
+   t:{en:'No H1 on the homepage',he:'אין תג H1 בדף הבית'},
+   d:{en:'Homepage has <b>0 &lt;h1&gt; tags</b> (headings are styling only). Product pages have one H1 — but see the product-H1 issue below.',
+      he:'בדף הבית יש <b>0 תגי H1</b> (הכותרות עיצוביות בלבד). בדפי המוצר יש H1 אחד — אך ראו את בעיית ה-H1 במוצר בהמשך.'},
+   r:{en:'Set one descriptive H1 in the Elementor hero.',he:'להגדיר H1 אחד מתאר ב-hero של Elementor.'},
+   effort:'10 min',impact:'Medium'},
+
+  {cat:'tech',p:'high',
+   t:{en:'Product H1 is a generic CTA, not the product name',he:'ה-H1 במוצר הוא CTA גנרי ולא שם המוצר'},
+   d:{en:'Live test: the product H1 is <b>"Start This Course Today"</b> (the same generic CTA on every product), and the <b>product name appears in no heading at all</b> — not even an H2. Headings are also out of order (three H3 before the H1, a duplicated "COURSE INFO" H3). Google can\'t tell what the page is about.',
+      he:'נמדד חי: ה-H1 במוצר הוא <b>"Start This Course Today"</b> (אותו CTA גנרי בכל מוצר), ו<b>שם המוצר לא מופיע באף כותרת</b> — אפילו לא H2. גם סדר הכותרות שגוי (שלושה H3 לפני ה-H1, ו-H3 כפול "COURSE INFO"). גוגל לא מבין על מה הדף.'},
+   r:{en:'Make the product name the single H1; demote "Start This Course Today" to a button/paragraph; fix heading order (H1→H2→H3).',
+      he:'להפוך את שם המוצר ל-H1 היחיד; להוריד את "Start This Course Today" לכפתור/פסקה; לתקן סדר כותרות (H1→H2→H3).'},
+   effort:'1 hr',impact:'High'},
+
+  {cat:'tech',p:'med',
+   t:{en:'Viewport blocks pinch-zoom (a11y)',he:'ה-viewport חוסם זום (נגישות)'},
+   d:{en:'Viewport uses <b>maximum-scale=1.0, user-scalable=0</b> — blocks zoom on mobile (WCAG 1.4.4 fail), ironic given the a11y toolbar.',
+      he:'ה-viewport כולל <b>maximum-scale=1.0, user-scalable=0</b> וחוסם זום בנייד — הפרת WCAG 1.4.4, אירוני לאור סרגל הנגישות.'},
+   r:{en:'Remove both parameters from the viewport meta tag.',he:'להסיר את שני הפרמטרים מתג ה-viewport.'},
+   effort:'5 min',impact:'Medium'},
+
+  {cat:'tech',p:'high',
+   t:{en:'Mobile experience is slow & unverified',he:'חוויית המובייל איטית ולא מאומתת'},
+   d:{en:'Live mobile-focused test: <b>41 of 89 images load eagerly (no lazy-load)</b>, <b>~8.9s cold load</b>, <b>214 requests / ~1.07MB</b>, and zoom is blocked. Most traffic is mobile, so this directly suppresses conversions. (A standard hamburger menu was not detected in markup — verify the mobile nav opens correctly on a real device.)',
+      he:'בדיקה ממוקדת מובייל בדפדפן: <b>41 מתוך 89 תמונות נטענות מיד (ללא lazy-load)</b>, <b>~8.9 ש׳ טעינה קרה</b>, <b>214 בקשות / ~1.07MB</b>, והזום חסום. רוב התנועה היא ממובייל — כך שזה פוגע ישירות בהמרות. (לא זוהה כפתור המבורגר תקני בקוד — לוודא בנייד אמיתי שתפריט המובייל נפתח כראוי.)'},
+   r:{en:'Lazy-load all below-the-fold images, defer/combine JS+CSS (WP Rocket), reduce carousels, and test on a real phone.',
+      he:'lazy-load לכל התמונות מתחת לקיפול, defer/combine ל-JS+CSS (WP Rocket), לצמצם קרוסלות, ולבדוק על טלפון אמיתי.'},
+   effort:'Half day',impact:'High'},
+
+  {cat:'tech',p:'med',
+   t:{en:'No rating/review schema on products',he:'אין schema של דירוג במוצרים'},
+   d:{en:'Product + Offer schema exist, but <b>no AggregateRating</b> — so no star ratings in Google results.',
+      he:'יש schema של Product ו-Offer, אבל <b>אין AggregateRating</b> — ולכן אין כוכבי דירוג בתוצאות גוגל.'},
+   r:{en:'Collect reviews, then expose review/rating schema (ties to Sales #1).',
+      he:'לאסוף ביקורות ואז לחשוף schema של דירוג (קשור למכירות #1).'},
+   effort:'Tied to reviews',impact:'Medium'},
+
+  {cat:'tech',p:'low',
+   t:{en:'Homepage title too long',he:'כותרת דף הבית ארוכה מדי'},
+   d:{en:'Title is ~91 characters and gets truncated in Google (ideal ~60).',
+      he:'הכותרת ~91 תווים ונחתכת בגוגל (אידאל ~60).'},
+   r:{en:'Shorten the homepage SEO title in Yoast.',he:'לקצר את כותרת ה-SEO של דף הבית ב-Yoast.'},
+   effort:'5 min',impact:'Low'},
+
+  {cat:'tech',p:'low',
+   t:{en:'Missing security headers',he:'חסרות כותרות אבטחה'},
+   d:{en:'No HSTS, X-Content-Type-Options, X-Frame-Options, CSP, Referrer-Policy.',
+      he:'חסרים HSTS, X-Content-Type-Options, X-Frame-Options, CSP, Referrer-Policy.'},
+   r:{en:'Add via Cloudflare Transform Rules.',he:'להוסיף דרך Cloudflare Transform Rules.'},
+   effort:'30 min',impact:'Low'},
+
+  {cat:'tech',p:'low',
+   t:{en:'Version disclosure & open login',he:'חשיפת גרסה ו-login פתוח'},
+   d:{en:'<b>readme.html</b> (200) reveals the WP version; <b>wp-login.php</b> is open with no rate-limit/2FA.',
+      he:'<b>readme.html</b> חושף את גרסת WordPress; <b>wp-login.php</b> פתוח ללא הגבלת קצב/2FA.'},
+   r:{en:'Block readme.html; add login rate-limiting + 2FA.',
+      he:'לחסום את readme.html ולהוסיף הגבלת קצב + 2FA להתחברות.'},
+   effort:'30 min',impact:'Low'},
+
+  // SALES GROWTH
+  {cat:'sales',p:'crit',
+   t:{en:'Enable & collect customer reviews',he:'להפעיל ולאסוף ביקורות לקוחות'},
+   d:{en:'Product pages have <b>no reviews and no review form at all</b>. Reviews are the #1 driver of course sales.',
+      he:'בדפי המוצר <b>אין ביקורות וגם אין טופס ביקורות</b>. ביקורות הן מנוף המכירה מספר 1 לקורסים.'},
+   r:{en:'Turn on verified-purchase reviews; auto-email 7 days post-purchase; show stars on shop cards.',
+      he:'להפעיל ביקורות מאומתות-רכישה, מייל אוטומטי 7 ימים אחרי קנייה, וכוכבים בכרטיסי החנות.'},
+   effort:'2-3 hrs',impact:'Very High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Surface testimonials everywhere',he:'להציג המלצות בכל מקום'},
+   d:{en:'Strong testimonials (e.g. "-30kg", "tense to calm in 1 minute") are buried on /testimonials/ where no buyer sees them.',
+      he:'יש המלצות חזקות (כמו "-30 ק"ג", "ממתח לרוגע תוך דקה") שקבורות בדף נפרד שאף קונה לא רואה.'},
+   r:{en:'Place a relevant testimonial on each product page + a testimonials block on the homepage.',
+      he:'לשבץ המלצה רלוונטית בכל דף מוצר ובלוק המלצות בולט בדף הבית.'},
+   effort:'2 hrs',impact:'High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Add a money-back guarantee badge',he:"להוסיף באדג' אחריות החזר"},
+   d:{en:'A refund page exists but is never shown near the buy button. No risk-reversal = lost sales.',
+      he:'יש דף החזרים אבל הוא לא מוצג ליד כפתור הקנייה. בלי הסרת-סיכון מאבדים מכירות.'},
+   r:{en:'Show "14/30-day money-back guarantee" right next to Add to Cart.',
+      he:'להציג "אחריות 14/30 יום או כספך חזרה" ליד כפתור הקנייה.'},
+   effort:'30 min',impact:'High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Add course preview / sample lesson',he:'להוסיף preview / שיעור לדוגמה'},
+   d:{en:'No trailer or free sample. Buyers want to "taste" the instructor before paying.',
+      he:'אין סרטון תצוגה או שיעור חינמי. קונים רוצים "לטעום" את המרצה לפני שמשלמים.'},
+   r:{en:'Add a 60-90s preview video or one free sample lesson per course.',
+      he:'להוסיף סרטון תצוגה של 60-90 שניות או שיעור חינמי לדוגמה בכל קורס.'},
+   effort:'Per course',impact:'High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Create course bundles',he:'ליצור באנדלים של קורסים'},
+   d:{en:'No bundles exist. Themed bundles raise average order value and are easy to sell.',
+      he:'אין באנדלים. חבילות נושאיות מעלות את ערך העסקה הממוצע וקל למכור אותן.'},
+   r:{en:'Build themed bundles (Parenting / Kallah / Health) priced below buying separately.',
+      he:'לבנות מארזים נושאיים (הורות / כלה / בריאות) במחיר מוזל מול קנייה בנפרד.'},
+   effort:'2-3 hrs',impact:'High (AOV)'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Add post-purchase upsell (order bump already live)',he:'להוסיף Upsell אחרי רכישה (Order Bump כבר קיים)'},
+   d:{en:'Verified in checkout: a FunnelKit <b>order bump already runs</b> (e.g. "Add Overcoming Procrastination, 15% off, $120→$102"). Good — but there is only one bump and <b>no post-purchase one-click upsell</b>.',
+      he:'אומת ב-checkout: <b>Order Bump של FunnelKit כבר פעיל</b> (למשל "Add Overcoming Procrastination, 15% הנחה, $120→$102"). יפה — אבל יש רק bump אחד ו<b>אין Upsell בלחיצה אחת אחרי הרכישה</b>.'},
+   r:{en:'Add a post-purchase one-click upsell flow; test a relevant bump per funnel.',
+      he:'להוסיף flow של Upsell בלחיצה אחת אחרי הרכישה; להתאים bump רלוונטי לכל משפך.'},
+   effort:'Half day',impact:'High (AOV)'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Cut checkout friction',he:'להפחית חיכוך ב-checkout'},
+   d:{en:'Verified in checkout: it requires <b>Date of Birth (18+ gate)</b> and a <b>full billing address</b> (country, city, state) for a digital product that needs none of it. Every extra required field lowers conversion.',
+      he:'אומת ב-checkout: דורשים <b>תאריך לידה (שער 18+)</b> ו<b>כתובת מלאה</b> (ארץ, עיר, מדינה) למוצר דיגיטלי שלא צריך אותם. כל שדה חובה מיותר מוריד המרה.'},
+   r:{en:'Remove DOB & address fields for digital courses; keep email + name + payment only.',
+      he:'להסיר את שדות תאריך הלידה והכתובת לקורסים דיגיטליים; להשאיר מייל + שם + תשלום בלבד.'},
+   effort:'1 hr',impact:'High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Lean into gifting (seasonal)',he:'למנף את המתנות (עונתי)'},
+   d:{en:'Gifting is well-built (gift cards + gift-a-course). Huge in this community for weddings, bar mitzvahs, Yom Tov.',
+      he:'מנגנון המתנות בנוי מצוין (כרטיס מתנה + מתנת קורס). עצום בקהילה הזו — חתונות, בר-מצווה, ימים טובים.'},
+   r:{en:'Run seasonal gift campaigns + highlight "Gift This Course" everywhere.',
+      he:'להריץ קמפיינים עונתיים של מתנות ולהבליט "Gift This Course" בכל מקום.'},
+   effort:'Ongoing',impact:'High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Add a free lead-magnet course',he:'להוסיף קורס חינמי כ-lead magnet'},
+   d:{en:'The "Free Content" nav points to the blog (works, has email capture & course links). But there is <b>no free intro course</b> — the shop lists only paid courses, so there is no low-friction top-of-funnel offer.',
+      he:'הקישור "Free Content" בתפריט מוביל לבלוג (עובד, עם איסוף מייל וקישורים לקורסים). אבל <b>אין קורס מבוא חינמי</b> — בחנות יש רק קורסים בתשלום, ולכן חסרה דלת כניסה במשפך.'},
+   r:{en:'Offer one free intro mini-course to capture emails and warm buyers toward a paid course.',
+      he:'להציע קורס-מבוא חינמי אחד שאוסף מיילים ומחמם קונים לכיוון קורס בתשלום.'},
+   effort:'Per course',impact:'High'},
+
+  {cat:'sales',p:'high',
+   t:{en:'Build the email list + automations',he:'לבנות רשימת מייל + אוטומציות'},
+   d:{en:'A newsletter exists but list-building is passive. Email is the most profitable channel for courses.',
+      he:'יש ניוזלטר אבל בניית הרשימה פסיבית. מייל הוא הערוץ הכי רווחי לקורסים.'},
+   r:{en:'Add an entry-offer popup, a welcome sequence, and abandoned-cart emails.',
+      he:'להוסיף פופ-אפ הטבת כניסה, רצף welcome, ומיילים לעגלות נטושות.'},
+   effort:'Half day',impact:'High'},
+
+  {cat:'sales',p:'med',
+   t:{en:'Clear curriculum & "what you get"',he:'תוכנית לימודים ברורה ו"מה תקבל"'},
+   d:{en:'Confusing details (one page says "1.5 hrs" and "10 classes"). Buyers need clarity.',
+      he:'פרטים מבלבלים (כתוב גם "1.5 שעות" וגם "10 שיעורים"). הקונים צריכים בהירות.'},
+   r:{en:'Add a clean module/lesson list + hours, materials, lifetime access.',
+      he:'להוסיף רשימת מודולים מסודרת + שעות, חומרים וגישה לכל החיים.'},
+   effort:'Per course',impact:'Medium'},
+
+  {cat:'sales',p:'med',
+   t:{en:'Add an FAQ to product pages',he:'להוסיף FAQ לדפי מוצר'},
+   d:{en:'No FAQ to handle objections ("is it lifetime?", "is it for beginners?").',
+      he:'אין FAQ שמטפל בהתנגדויות ("האם זה לכל החיים?", "מתאים למתחילות?").'},
+   r:{en:'Add a short FAQ block + FAQ schema for SEO.',he:'להוסיף בלוק FAQ קצר + schema של FAQ ל-SEO.'},
+   effort:'1 hr',impact:'Medium'},
+
+  {cat:'sales',p:'med',
+   t:{en:'Smart cross-sell on product pages',he:'Cross-sell חכם בדפי מוצר'},
+   d:{en:'"Related products" exist — make sure they are genuinely complementary, not random.',
+      he:'יש "מוצרים קשורים" — לוודא שהם באמת משלימים ולא אקראיים.'},
+   r:{en:'Curate related/complementary courses per product.',he:'לאצור קורסים משלימים רלוונטיים לכל מוצר.'},
+   effort:'1-2 hrs',impact:'Medium'},
+
+  {cat:'sales',p:'med',
+   t:{en:'Turn the blog into a sales funnel',he:'להפוך את הבלוג למשפך מכירה'},
+   d:{en:'29 blog posts exist but likely lack buyer-intent targeting and CTAs.',
+      he:'יש 29 פוסטים בבלוג אך כנראה ללא כוונת-קנייה ו-CTA.'},
+   r:{en:'Target buyer queries; add a CTA to the relevant course in each post.',
+      he:'לכוון לשאילתות קנייה ולהוסיף CTA לקורס הרלוונטי בכל פוסט.'},
+   effort:'Ongoing',impact:'Medium'},
+
+  {cat:'sales',p:'med',
+   t:{en:'Launch an affiliate/referral program',he:'להשיק תוכנית שותפים/הפניה'},
+   d:{en:'Word-of-mouth is everything in this community. Reward instructors and happy buyers for referrals.',
+      he:'מפה-לאוזן הוא הכל בקהילה הזו. לתגמל מרצות ולקוחות מרוצות על הפניות.'},
+   r:{en:'Give instructors/customers a commission referral link.',he:'לתת למרצות וללקוחות לינק עמלה.'},
+   effort:'Half day',impact:'Medium'},
+
+  {cat:'sales',p:'low',
+   t:{en:'Consider an All-Access membership',he:'לשקול מנוי All-Access'},
+   d:{en:'Current model is one-time/lifetime only — no recurring revenue. An optional annual all-access pass adds stable income.',
+      he:'המודל כיום חד-פעמי בלבד — אין הכנסה חוזרת. מנוי שנתי לכל הקורסים מוסיף הכנסה יציבה.'},
+   r:{en:'Keep single purchases AND offer an annual all-access tier.',
+      he:'להשאיר קנייה בודדת וגם להציע מסלול מנוי שנתי לכל הקורסים.'},
+   effort:'Strategic',impact:'High (long-term)'},
+];
+
+const cls={crit:'b-crit',high:'b-high',med:'b-med',low:'b-low'};
+let lang='en', curCat='all', curP=null;
+
+function buildCards(){
+  const tech=document.getElementById('tech-cards');
+  const sales=document.getElementById('sales-cards');
+  tech.innerHTML='';sales.innerHTML='';
+  let n1=0,n2=0;
+  items.forEach(it=>{
+    const idx = it.cat==='tech' ? ++n1 : ++n2;
+    const el=document.createElement('div');
+    el.className='card';
+    el.dataset.cat=it.cat; el.dataset.p=it.p;
+    el.innerHTML=`
+      <div class="num">${idx}</div>
+      <div>
+        <h3>${it.t[lang]}</h3>
+        <div class="body">${it.d[lang]}<div class="rec">→ ${it.r[lang]}</div></div>
+      </div>
+      <div class="tags">
+        <span class="badge ${cls[it.p]}">${UI[lang].lbl[it.p]}</span>
+        <div class="meta">
+          <span class="chip">⏱ ${tr(it.effort,lang)}</span>
+          <span class="chip">📈 ${tr(it.impact,lang)}</span>
+        </div>
+      </div>`;
+    (it.cat==='tech'?tech:sales).appendChild(el);
+  });
+}
+
+function buildStatic(){
+  const u=UI[lang];
+  document.getElementById('h-title').textContent=u.h_title;
+  document.getElementById('h-sub').textContent=u.h_sub;
+  document.querySelectorAll('[data-ui]').forEach(e=>{ e.textContent=u[e.dataset.ui]; });
+  // top3 lists
+  const fill=(id,arr)=>{const ol=document.getElementById(id);ol.innerHTML='';arr.forEach(t=>{const li=document.createElement('li');li.textContent=t;ol.appendChild(li);});};
+  fill('top3-tech',u.top3_tech);
+  fill('top3-sales',u.top3_sales);
+  // good chips
+  const gc=document.getElementById('good-chips');gc.innerHTML='';
+  u.good_chips.forEach(c=>{const s=document.createElement('span');s.textContent=c;gc.appendChild(s);});
+}
+
+function updateStats(){
+  const c={crit:0,high:0,med:0,low:0};
+  items.forEach(i=>c[i.p]++);
+  document.getElementById('s-crit').textContent=c.crit;
+  document.getElementById('s-high').textContent=c.high;
+  document.getElementById('s-med').textContent=c.med;
+  document.getElementById('s-total').textContent=items.length;
+}
+
+function applyFilters(){
+  document.querySelectorAll('.card').forEach(cd=>{
+    const okCat = curCat==='all' || cd.dataset.cat===curCat;
+    const okP = !curP || cd.dataset.p===curP;
+    cd.classList.toggle('hidden', !(okCat&&okP));
+  });
+  document.querySelectorAll('section.block').forEach(s=>{
+    if(curCat!=='all' && s.dataset.cat!==curCat){s.classList.add('hidden');return;}
+    const anyVisible=[...s.querySelectorAll('.card')].some(c=>!c.classList.contains('hidden'));
+    s.classList.toggle('hidden', !anyVisible);
+  });
+}
+
+function setLang(l){
+  lang=l;
+  document.documentElement.lang = l;
+  document.body.setAttribute('dir', l==='he'?'rtl':'ltr');
+  document.getElementById('lang-en').classList.toggle('active',l==='en');
+  document.getElementById('lang-he').classList.toggle('active',l==='he');
+  buildStatic();
+  buildCards();
+  applyFilters();
+}
+
+/* filter buttons */
+document.querySelectorAll('button.f[data-f]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('button.f[data-f]').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); curCat=b.dataset.f; applyFilters();
+}));
+document.querySelectorAll('button.f[data-p]').forEach(b=>b.addEventListener('click',()=>{
+  if(curP===b.dataset.p){curP=null;b.classList.remove('active');}
+  else{document.querySelectorAll('button.f[data-p]').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');curP=b.dataset.p;}
+  applyFilters();
+}));
+
+/* init */
+updateStats();
+setLang('en');
+</script>
+</body>
+</html>
